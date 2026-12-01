@@ -144,3 +144,13 @@ func packetConnWithUploadTrafficWrapper(ctx context.Context, conn net.PacketConn
 func packetConnWithBidirectionalTrafficWrapper(ctx context.Context, conn net.PacketConn, limiter TrafficLimiter, reverse bool) net.PacketConn {
 	return newPacketConnWithUploadTrafficLimiter(ctx, newPacketConnWithDownloadTrafficLimiter(ctx, conn, limiter), limiter)
 }
+
+// Upstream lets callers reach the conn inside a wrapper: an inbound that
+// answers its client only once the outbound side reports success (anytls
+// sends SYNACK) must get that report through the limiter. The wrappers do not
+// claim to be replaceable, so copying still goes through their Read and Write.
+
+func (conn *connWithTrafficLimiter) Upstream() any             { return conn.Conn }
+func (conn *connWithUploadTrafficLimiter) Upstream() any       { return conn.Conn }
+func (conn *packetConnWithTrafficLimiter) Upstream() any       { return conn.PacketConn }
+func (conn *packetConnWithUploadTrafficLimiter) Upstream() any { return conn.PacketConn }

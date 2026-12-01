@@ -150,3 +150,15 @@ func packetConnWithUploadBandwidthWrapper(ctx context.Context, conn net.PacketCo
 func packetConnWithBidirectionalBandwidthWrapper(ctx context.Context, conn net.PacketConn, limiter BandwidthLimiter, reverse bool) net.PacketConn {
 	return NewPacketConnWithUploadBandwidthLimiter(ctx, NewPacketConnWithDownloadBandwidthLimiter(ctx, conn, limiter), limiter)
 }
+
+// Upstream lets callers reach the conn inside a wrapper: an inbound that
+// answers its client only once the outbound side reports success (anytls
+// sends SYNACK) must get that report through the limiter. The wrappers do not
+// claim to be replaceable, so copying still goes through their Read and Write.
+
+func (conn *connWithDownloadBandwidthLimiter) Upstream() any       { return conn.Conn }
+func (conn *connWithUploadBandwidthLimiter) Upstream() any         { return conn.Conn }
+func (conn *connWithCloseHandler) Upstream() any                   { return conn.Conn }
+func (conn *packetConnWithDownloadBandwidthLimiter) Upstream() any { return conn.PacketConn }
+func (conn *packetConnWithUploadBandwidthLimiter) Upstream() any   { return conn.PacketConn }
+func (conn *packetConnWithCloseHandler) Upstream() any             { return conn.PacketConn }
